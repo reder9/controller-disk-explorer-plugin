@@ -1,0 +1,4 @@
+<?jelly escape-by-default='true'?>
+<div>
+    Inspects, visualizes, and safely cleans up disk usage on the Jenkins controller across jobs, workspaces, tools, caches, and plugin backups.
+</div>

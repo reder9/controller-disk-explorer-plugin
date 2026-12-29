@@ -115,6 +115,11 @@
         return (Number(num) || 0).toLocaleString();
     }
 
+    function formatCount(num, singular, plural) {
+        var n = Number(num) || 0;
+        return formatNumber(n) + " " + (n === 1 ? singular : plural);
+    }
+
     function formatDate(millis) {
         if (!millis || millis <= 0) {
             return "-";
@@ -513,8 +518,8 @@
         if (totalPart > 0) {
             var usedPart = Math.max(0, totalPart - usable);
             var usedPct = Math.min(100, Math.round((usedPart / totalPart) * 100));
-            els.kpiDisk.textContent = formatBytes(usable) + " / " + formatBytes(totalPart);
-            els.kpiDiskMeta.textContent = usedPct + "% used (" + formatBytes(usedPart) + " used)";
+            els.kpiDisk.textContent = formatBytes(usable) + " free";
+            els.kpiDiskMeta.textContent = "of " + formatBytes(totalPart) + " · " + usedPct + "% used";
             els.kpiDiskFill.style.width = usedPct + "%";
             els.kpiDiskFill.classList.toggle("is-warn", usedPct >= 75 && usedPct < 90);
             els.kpiDiskFill.classList.toggle("is-danger", usedPct >= 90);
@@ -544,24 +549,24 @@
 
         els.kpiTotal.textContent = formatBytes(snap.totalBytes);
         els.kpiTotalMeta.textContent =
-            formatNumber(snap.totalFiles) + " files · " + formatDate(snap.timestampMillis) + " (" + snap.durationMillis + " ms)";
+            formatCount(snap.totalFiles, "file", "files") + " · " + formatDate(snap.timestampMillis) + " (" + snap.durationMillis + " ms)";
 
         var catTotals = snap.categoryTotals || {};
         var catFiles = snap.categoryFileCounts || {};
         els.kpiJobs.textContent = formatBytes(catTotals.JOB || 0);
-        els.kpiJobsMeta.textContent = formatNumber(catFiles.JOB || 0) + " files";
+        els.kpiJobsMeta.textContent = formatCount(catFiles.JOB || 0, "file", "files");
 
         els.kpiWorkspaces.textContent = formatBytes(catTotals.WORKSPACE || 0);
-        els.kpiWorkspacesMeta.textContent = formatNumber(catFiles.WORKSPACE || 0) + " files";
+        els.kpiWorkspacesMeta.textContent = formatCount(catFiles.WORKSPACE || 0, "file", "files");
 
         els.kpiTools.textContent = formatBytes(catTotals.TOOL || 0);
-        els.kpiToolsMeta.textContent = formatNumber(catFiles.TOOL || 0) + " files";
+        els.kpiToolsMeta.textContent = formatCount(catFiles.TOOL || 0, "file", "files");
 
         els.kpiCaches.textContent = formatBytes(catTotals.CACHE || 0);
-        els.kpiCachesMeta.textContent = formatNumber(catFiles.CACHE || 0) + " files";
+        els.kpiCachesMeta.textContent = formatCount(catFiles.CACHE || 0, "file", "files");
 
         els.kpiOrphaned.textContent = formatBytes(snap.orphanedBytes || 0);
-        els.kpiOrphanedMeta.textContent = formatNumber(snap.orphanedCount || 0) + " orphaned entries";
+        els.kpiOrphanedMeta.textContent = formatCount(snap.orphanedCount || 0, "orphaned entry", "orphaned entries");
 
         while (els.warnings.firstChild) {
             els.warnings.removeChild(els.warnings.firstChild);

@@ -68,7 +68,7 @@
                 <!-- Summary Cards -->
                 <div class="cde-kpi-grid">
                     <div class="cde-kpi-card">
-                        <div class="cde-kpi-label">Controller Disk (Free / Total)</div>
+                        <div class="cde-kpi-label">Controller Disk</div>
                         <div class="cde-kpi-value" id="cde-kpi-disk">-</div>
                         <div class="cde-disk-meter">
                             <div class="cde-disk-meter-fill" id="cde-kpi-disk-fill"></div>
@@ -101,7 +101,7 @@
                         <div class="cde-kpi-meta" id="cde-kpi-caches-meta">0 files</div>
                     </div>
                     <div class="cde-kpi-card cde-kpi-card--orphaned">
-                        <div class="cde-kpi-label">Orphaned Reclaimable</div>
+                        <div class="cde-kpi-label">Orphaned</div>
                         <div class="cde-kpi-value" id="cde-kpi-orphaned">-</div>
                         <div class="cde-kpi-meta" id="cde-kpi-orphaned-meta">0 orphaned entries</div>
                     </div>
@@ -167,18 +167,9 @@
                             <input id="cde-toggle-orphaned" type="checkbox" />
                             <span>Orphaned only</span>
                         </label>
-
-                        <!-- Bulk Clean Selected (Admin only) -->
-                        <button id="cde-btn-bulk-clean" type="button" class="jenkins-button jenkins-button--danger cde-btn-inline cde-hidden" disabled="disabled">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="3 6 5 6 21 6"/>
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                            </svg>
-                            <span id="cde-bulk-label">Bulk Clean Selected</span>
-                        </button>
                     </div>
 
-                    <!-- Category Filter Pills -->
+                    <!-- Category Filter Pills & Bulk Action -->
                     <div class="cde-toolbar-row cde-toolbar-row--secondary">
                         <div id="cde-category-pills" class="cde-pills" role="group" aria-label="Category filter">
                             <button type="button" class="cde-pill is-active" data-category="ALL">All</button>
@@ -188,7 +179,16 @@
                             <button type="button" class="cde-pill" data-category="CACHE">Cache</button>
                             <button type="button" class="cde-pill" data-category="OTHER">Other</button>
                         </div>
-                        <div id="cde-result-count" class="cde-result-count">0 entries</div>
+                        <div class="cde-toolbar-right">
+                            <div id="cde-result-count" class="cde-result-count">0 entries</div>
+                            <button id="cde-btn-bulk-clean" type="button" class="jenkins-button jenkins-button--danger cde-btn-inline cde-hidden" disabled="disabled">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                </svg>
+                                <span id="cde-bulk-label">Bulk Clean Selected</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -260,7 +260,7 @@
                         <div id="cde-modal-paths" class="cde-modal-paths"></div>
                         <div class="cde-modal-actions">
                             <button id="cde-modal-cancel" type="button" class="jenkins-button jenkins-button--secondary">Cancel</button>
-                            <button id="cde-modal-confirm" type="button" class="jenkins-button jenkins-button--danger">Delete Permanently</button>
+                            <button id="cde-modal-confirm" type="button" class="jenkins-button jenkins-button--danger cde-btn-danger">Delete Permanently</button>
                         </div>
                     </div>
                 </div>

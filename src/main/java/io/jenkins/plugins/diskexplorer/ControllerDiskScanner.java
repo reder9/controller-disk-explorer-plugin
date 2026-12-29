@@ -481,8 +481,12 @@ public class ControllerDiskScanner extends AsyncPeriodicWork {
             String mappedOwner = resolveWorkspaceOwner(relUnderWs, name, baseName, workspacesTxt);
             Item mappedItem = mappedOwner != null ? jenkins.getItemByFullName(mappedOwner) : null;
 
-            // Check if this directory represents a folder (ItemGroup) rather than a leaf workspace
-            if (mappedItem instanceof ItemGroup<?> && !relUnderWs.contains("@")) {
+            // Treat directory as a folder container if it maps to an ItemGroup (Folder / MultiBranchProject)
+            // or if workspaces.txt / Jenkins items reference nested paths underneath it (e.g. PRESERVE_FOLDERS).
+            boolean isFolderContainer = !relUnderWs.contains("@")
+                    && (mappedItem instanceof ItemGroup<?>
+                            || hasNestedWorkspaceReference(relUnderWs, workspacesTxt, jenkins));
+            if (isFolderContainer) {
                 DiskEntry folderNode = scanWorkspaceDirectory(
                         jenkins,
                         jenkinsHome,
@@ -843,6 +847,18 @@ public class ControllerDiskScanner extends AsyncPeriodicWork {
         return false;
     }
 
+    private static boolean hasNestedWorkspaceReference(
+            String relUnderWs, Map<String, String> workspacesTxt, Jenkins jenkins) {
+        String prefix = relUnderWs + "/";
+        for (String wsPath : workspacesTxt.keySet()) {
+            if (wsPath.startsWith(prefix)) {
+                return true;
+            }
+        }
+        Item direct = jenkins.getItemByFullName(relUnderWs);
+        return direct instanceof ItemGroup<?>;
+    }
+
     private static Map<String, String> loadWorkspacesTxt(Path jenkinsHome, List<String> warnings) {
         Map<String, String> map = new HashMap<>();
         Path wsTxt = jenkinsHome.resolve("workspace").resolve("workspaces.txt");
@@ -854,11 +870,16 @@ public class ControllerDiskScanner extends AsyncPeriodicWork {
         }
         try {
             List<String> lines = Files.readAllLines(wsTxt, StandardCharsets.UTF_8);
+            List<String> nonCommentLines = new ArrayList<>();
             for (String rawLine : lines) {
                 String line = rawLine.trim();
-                if (line.isEmpty() || line.startsWith("#")) {
-                    continue;
+                if (!line.isEmpty() && !line.startsWith("#")) {
+                    nonCommentLines.add(line);
                 }
+            }
+            int i = 0;
+            while (i < nonCommentLines.size()) {
+                String line = nonCommentLines.get(i);
                 int eqIdx = line.indexOf('=');
                 if (eqIdx > 0 && eqIdx < line.length() - 1) {
                     String key = line.substring(0, eqIdx).trim().replace('\\', '/');
@@ -866,7 +887,18 @@ public class ControllerDiskScanner extends AsyncPeriodicWork {
                     if (!key.isEmpty() && !val.isEmpty()) {
                         map.put(key, val);
                     }
+                    i++;
                     continue;
+                }
+                // branch-api WorkspaceLocatorImpl format: alternating pairs of lines
+                // line 1 = TopLevelItem#getFullName, line 2 = workspace-relative path
+                if (i + 1 < nonCommentLines.size()) {
+                    String nextLine = nonCommentLines.get(i + 1).replace('\\', '/');
+                    if (nextLine.indexOf('=') < 0) {
+                        map.put(nextLine, line);
+                        i += 2;
+                        continue;
+                    }
                 }
                 int spaceIdx = line.indexOf(' ');
                 if (spaceIdx > 0 && spaceIdx < line.length() - 1) {
@@ -876,6 +908,7 @@ public class ControllerDiskScanner extends AsyncPeriodicWork {
                         map.put(key, val);
                     }
                 }
+                i++;
             }
         } catch (IOException e) {
             warnings.add("Failed to read workspaces.txt: " + e.getMessage());

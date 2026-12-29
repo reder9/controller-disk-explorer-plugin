@@ -162,6 +162,44 @@ public class DiskCleanupService {
                 "Deleted " + normalizedInput + " (" + filesDeleted.get() + " files, " + freedBytes.get() + " bytes).");
     }
 
+    /**
+     * Triggers Jenkins' configured build retention ({@link Job#logRotate()}) for a job.
+     * Requires {@link Jenkins#ADMINISTER}.
+     */
+    @NonNull
+    public CleanupResult runLogRotation(@NonNull String jobFullName) {
+        Jenkins jenkins = Jenkins.get();
+        jenkins.checkPermission(Jenkins.ADMINISTER);
+
+        String actor = Jenkins.getAuthentication2().getName();
+        String trimmed = jobFullName.trim();
+        if (trimmed.isEmpty()) {
+            return new CleanupResult(false, "", 0L, 0L, "Missing job full name.");
+        }
+
+        Job<?, ?> job = jenkins.getItemByFullName(trimmed, Job.class);
+        if (job == null) {
+            return new CleanupResult(false, trimmed, 0L, 0L, "Job not found: " + trimmed);
+        }
+        if (job.isBuilding()) {
+            return new CleanupResult(
+                    false, trimmed, 0L, 0L, "Cannot run build retention while '" + trimmed + "' is building.");
+        }
+
+        try {
+            job.logRotate();
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            LOGGER.log(Level.WARNING, "Build retention failed for user=" + actor + ", job=" + trimmed, e);
+            return new CleanupResult(false, trimmed, 0L, 0L, "Build retention failed: " + e.getMessage());
+        }
+
+        LOGGER.log(Level.INFO, "AUDIT: user={0} ran logRotate on job={1}", new Object[] {actor, trimmed});
+        return new CleanupResult(true, trimmed, 0L, 0L, "Completed build retention (logRotate) for " + trimmed + ".");
+    }
+
     static String normalizeRelativePath(String rawPath) {
         if (rawPath == null) {
             return null;

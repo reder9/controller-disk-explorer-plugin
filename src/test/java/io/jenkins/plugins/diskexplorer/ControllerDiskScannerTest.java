@@ -189,6 +189,51 @@ class ControllerDiskScannerTest {
         assertNotNull(snapshot.findByRelativePath("caches/async-test"));
     }
 
+    @Test
+    void parsesWorkspaceLocatorLinePairFormatAndFolderContainers(JenkinsRule j) throws Exception {
+        Path jenkinsHome = j.jenkins.getRootDir().toPath().toAbsolutePath().normalize();
+        MockFolder team = j.createFolder("team-z");
+        team.createProject(FreeStyleProject.class, "svc");
+
+        // PRESERVE_FOLDERS-style nested workspace directory + alternating line-pair workspaces.txt
+        writeFile(jenkinsHome.resolve("workspace/team-z/svc/feature_one/code.bin"), 640);
+        writeFile(jenkinsHome.resolve("workspace/team-z/svc/deleted_branch/old.bin"), 320);
+
+        Path wsTxt = jenkinsHome.resolve("workspace/workspaces.txt");
+        Files.writeString(
+                wsTxt,
+                "team-z/svc\nteam-z/svc/feature_one\n" + "team-z/deleted-job\nteam-z/svc/deleted_branch\n",
+                StandardCharsets.UTF_8);
+
+        ControllerDiskScanner scanner = ControllerDiskScanner.get();
+        scanner.execute(TaskListener.NULL);
+
+        ScanSnapshot snapshot = scanner.getLatestSnapshot();
+        assertNotNull(snapshot);
+
+        // team-z and team-z/svc must be treated as folder containers, NOT orphaned leaf workspaces
+        DiskEntry teamDir = snapshot.findByRelativePath("workspace/team-z");
+        assertNotNull(teamDir);
+        assertFalse(teamDir.isOrphaned());
+        assertFalse(teamDir.getChildren().isEmpty());
+
+        DiskEntry activeBranch = snapshot.findByRelativePath("workspace/team-z/svc/feature_one");
+        assertNotNull(activeBranch);
+        assertFalse(activeBranch.isOrphaned());
+        assertEquals("team-z/svc", activeBranch.getOwningJobFullName());
+
+        DiskEntry deletedBranch = snapshot.findByRelativePath("workspace/team-z/svc/deleted_branch");
+        assertNotNull(deletedBranch);
+        assertTrue(deletedBranch.isOrphaned());
+        assertEquals("team-z/deleted-job", deletedBranch.getOwningJobFullName());
+
+        // Verify logRotate via DiskCleanupService
+        CleanupResult missing = DiskCleanupService.get().runLogRotation("team-z/does-not-exist");
+        assertFalse(missing.isSuccess());
+        CleanupResult ok = DiskCleanupService.get().runLogRotation("team-z/svc");
+        assertTrue(ok.isSuccess());
+    }
+
     private static void writeFile(Path path, int sizeBytes) throws IOException {
         Path parent = path.getParent();
         if (parent != null) {

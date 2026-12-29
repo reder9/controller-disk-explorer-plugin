@@ -256,6 +256,7 @@
                             <h3 id="cde-modal-title" class="cde-modal-title">Confirm Disk Cleanup</h3>
                         </div>
                         <p id="cde-modal-summary" class="cde-modal-body"></p>
+                        <div id="cde-modal-warning" class="cde-modal-warning cde-hidden"></div>
                         <div id="cde-modal-reclaim" class="cde-modal-reclaim"></div>
                         <div id="cde-modal-paths" class="cde-modal-paths"></div>
                         <div class="cde-modal-actions">

@@ -751,6 +751,16 @@
     border: 1px solid var(--cde-border);
 }
 
+.cde-modal-warning {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    color: var(--cde-warning);
+    padding: 8px 12px;
+    border-radius: var(--cde-radius-sm);
+    background: color-mix(in srgb, var(--cde-warning) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--cde-warning) 45%, transparent);
+}
+
 .cde-modal-paths {
     max-height: 200px;
     overflow-y: auto;

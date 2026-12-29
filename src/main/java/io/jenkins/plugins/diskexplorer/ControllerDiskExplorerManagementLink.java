@@ -204,6 +204,34 @@ public class ControllerDiskExplorerManagementLink extends ManagementLink {
     }
 
     /**
+     * Triggers configured build retention ({@code logRotate()}) for a job. Requires {@link Jenkins#ADMINISTER}.
+     */
+    @RequirePOST
+    public void doLogRotate(StaplerRequest2 req, StaplerResponse2 rsp, @QueryParameter(required = false) String job)
+            throws IOException {
+        Jenkins.get().checkPermission(Jenkins.ADMINISTER);
+
+        String targetJob = job;
+        if ((targetJob == null || targetJob.isBlank()) && isJsonRequest(req)) {
+            JsonNode body = OBJECT_MAPPER.readTree(req.getReader());
+            if (body != null && body.hasNonNull("job")) {
+                targetJob = body.get("job").asText();
+            }
+        }
+
+        if (targetJob == null || targetJob.isBlank()) {
+            rsp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Missing required 'job' parameter.");
+            return;
+        }
+
+        CleanupResult result = DiskCleanupService.get().runLogRotation(targetJob);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("success", result.isSuccess());
+        payload.put("result", result);
+        writeJson(rsp, payload);
+    }
+
+    /**
      * Safely deletes a single relative path under {@code JENKINS_HOME}. Requires {@link Jenkins#ADMINISTER}.
      */
     @RequirePOST

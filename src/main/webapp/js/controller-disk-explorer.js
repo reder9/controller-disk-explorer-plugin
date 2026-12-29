@@ -35,6 +35,8 @@
         selectedPaths: {},
         deletedPaths: {},
         pendingDeleteItems: [],
+        pendingModalAction: "delete",
+        pendingLogRotateJob: null,
         pollTimer: null,
         wasScanning: false
     };
@@ -81,7 +83,9 @@
         emptyTitle: document.getElementById("cde-empty-title"),
         emptyDesc: document.getElementById("cde-empty-desc"),
         modalBackdrop: document.getElementById("cde-modal-backdrop"),
+        modalTitle: document.getElementById("cde-modal-title"),
         modalSummary: document.getElementById("cde-modal-summary"),
+        modalWarning: document.getElementById("cde-modal-warning"),
         modalReclaim: document.getElementById("cde-modal-reclaim"),
         modalPaths: document.getElementById("cde-modal-paths"),
         modalCancel: document.getElementById("cde-modal-cancel"),
@@ -373,10 +377,13 @@
         if (!state.canAdminister || !entries || entries.length === 0) {
             return;
         }
+        state.pendingModalAction = "delete";
+        state.pendingLogRotateJob = null;
         state.pendingDeleteItems = entries;
 
         var totalBytes = 0;
         var totalFiles = 0;
+        var managedCount = 0;
         while (els.modalPaths.firstChild) {
             els.modalPaths.removeChild(els.modalPaths.firstChild);
         }
@@ -384,18 +391,79 @@
         entries.forEach(function (entry) {
             totalBytes += Number(entry.sizeBytes) || 0;
             totalFiles += Number(entry.fileCount) || 0;
+            if (!entry.orphaned) {
+                managedCount++;
+            }
             var item = document.createElement("div");
             item.className = "cde-modal-path-item";
             item.textContent = entry.path + " (" + formatBytes(entry.sizeBytes) + ")";
             els.modalPaths.appendChild(item);
         });
 
+        if (els.modalTitle) {
+            els.modalTitle.textContent = "Confirm Disk Cleanup";
+        }
         els.modalSummary.textContent =
             entries.length === 1
                 ? "Are you sure you want to permanently delete this controller path?"
                 : "Are you sure you want to permanently delete these " + entries.length + " controller paths?";
+        if (els.modalWarning) {
+            if (managedCount > 0) {
+                els.modalWarning.textContent =
+                    "Warning: " +
+                    (managedCount === 1 ? "This is a managed item" : formatNumber(managedCount) + " selected items are managed") +
+                    " (not orphaned). Deleting it permanently may remove build history, installed tools, or active caches.";
+                els.modalWarning.classList.remove("cde-hidden");
+            } else {
+                els.modalWarning.classList.add("cde-hidden");
+            }
+        }
         els.modalReclaim.textContent =
-            "Estimated space to reclaim: " + formatBytes(totalBytes) + " (" + formatNumber(totalBytes) + " bytes, " + formatNumber(totalFiles) + " files)";
+            "Estimated space to reclaim: " +
+            formatBytes(totalBytes) +
+            " (" +
+            formatNumber(totalBytes) +
+            " bytes, " +
+            formatCount(totalFiles, "file", "files") +
+            ")";
+        els.modalConfirm.textContent = "Delete Permanently";
+        els.modalConfirm.classList.add("cde-btn-danger");
+        els.modalConfirm.classList.add("jenkins-button--danger");
+        els.modalConfirm.classList.remove("jenkins-button--primary");
+        els.modalConfirm.disabled = false;
+        els.modalBackdrop.classList.remove("cde-hidden");
+        els.modalCancel.focus();
+    }
+
+    function openLogRotateModal(entry) {
+        if (!state.canAdminister || !entry || !entry.owningJobFullName) {
+            return;
+        }
+        state.pendingModalAction = "logRotate";
+        state.pendingDeleteItems = [];
+        state.pendingLogRotateJob = entry.owningJobFullName;
+
+        while (els.modalPaths.firstChild) {
+            els.modalPaths.removeChild(els.modalPaths.firstChild);
+        }
+        var item = document.createElement("div");
+        item.className = "cde-modal-path-item";
+        item.textContent = entry.owningJobFullName;
+        els.modalPaths.appendChild(item);
+
+        if (els.modalTitle) {
+            els.modalTitle.textContent = "Run Build Retention";
+        }
+        els.modalSummary.textContent =
+            "Run Jenkins' configured Discard Old Builds policy (logRotate) for this job? This is safer than raw directory deletion.";
+        if (els.modalWarning) {
+            els.modalWarning.classList.add("cde-hidden");
+        }
+        els.modalReclaim.textContent = "Current job size: " + formatBytes(entry.sizeBytes) + " (" + formatCount(entry.fileCount, "file", "files") + ")";
+        els.modalConfirm.textContent = "Run Retention";
+        els.modalConfirm.classList.remove("cde-btn-danger");
+        els.modalConfirm.classList.remove("jenkins-button--danger");
+        els.modalConfirm.classList.add("jenkins-button--primary");
         els.modalConfirm.disabled = false;
         els.modalBackdrop.classList.remove("cde-hidden");
         els.modalCancel.focus();
@@ -403,10 +471,46 @@
 
     function closeDeleteModal() {
         state.pendingDeleteItems = [];
+        state.pendingLogRotateJob = null;
+        state.pendingModalAction = "delete";
         els.modalBackdrop.classList.add("cde-hidden");
     }
 
     function executePendingDelete() {
+        if (state.pendingModalAction === "logRotate") {
+            var targetJob = state.pendingLogRotateJob;
+            if (!targetJob) {
+                closeDeleteModal();
+                return;
+            }
+            els.modalConfirm.disabled = true;
+            fetch(baseUrl + "/logRotate", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: buildPostHeaders("application/json; charset=UTF-8"),
+                body: JSON.stringify({ job: targetJob })
+            })
+                .then(function (resp) {
+                    if (!resp.ok) {
+                        throw new Error("HTTP " + resp.status);
+                    }
+                    return resp.json();
+                })
+                .then(function (data) {
+                    closeDeleteModal();
+                    if (data.success) {
+                        showToast((data.result && data.result.message) || "Build retention completed.", "success");
+                        triggerScan();
+                    } else {
+                        showToast((data.result && data.result.message) || "Build retention failed.", "error");
+                    }
+                })
+                .catch(function (err) {
+                    closeDeleteModal();
+                    showToast("Build retention failed: " + err.message, "error");
+                });
+            return;
+        }
         var items = state.pendingDeleteItems.slice();
         if (items.length === 0) {
             closeDeleteModal();
@@ -919,6 +1023,20 @@
             }
 
             if (state.canAdminister) {
+                if (entry.category === "JOB" && entry.owningJobFullName && !entry.inUse) {
+                    var rotBtn = document.createElement("button");
+                    rotBtn.type = "button";
+                    rotBtn.className = "jenkins-button jenkins-button--secondary cde-btn-inline";
+                    rotBtn.title = "Run configured Discard Old Builds (logRotate) policy";
+                    var rotLabel = document.createElement("span");
+                    rotLabel.textContent = "Retention";
+                    rotBtn.appendChild(rotLabel);
+                    rotBtn.addEventListener("click", function () {
+                        openLogRotateModal(entry);
+                    });
+                    actWrap.appendChild(rotBtn);
+                }
+
                 var delBtn = document.createElement("button");
                 delBtn.type = "button";
                 delBtn.className = "jenkins-button jenkins-button--danger cde-btn-inline";

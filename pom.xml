@@ -16,7 +16,7 @@
 
   <name>Controller Disk Explorer</name>
   <description>Inspects, visualizes, and safely cleans up disk usage on the Jenkins controller across jobs, workspaces, tools, caches, and plugin backups.</description>
-  <url>https://github.com/reder9/${project.artifactId}-plugin</url>
+  <url>https://github.com/jenkinsci/${project.artifactId}-plugin</url>
 
   <licenses>
     <license>
@@ -25,21 +25,28 @@
     </license>
   </licenses>
 
+  <developers>
+    <developer>
+      <id>reder9</id>
+      <name>reder9</name>
+    </developer>
+  </developers>
+
   <scm>
-    <connection>scm:git:https://github.com/reder9/${project.artifactId}-plugin.git</connection>
-    <developerConnection>scm:git:git@github.com:reder9/${project.artifactId}-plugin.git</developerConnection>
+    <connection>scm:git:https://github.com/jenkinsci/${project.artifactId}-plugin.git</connection>
+    <developerConnection>scm:git:git@github.com:jenkinsci/${project.artifactId}-plugin.git</developerConnection>
     <tag>${scmTag}</tag>
-    <url>https://github.com/reder9/${project.artifactId}-plugin</url>
+    <url>https://github.com/jenkinsci/${project.artifactId}-plugin</url>
   </scm>
 
   <issueManagement>
     <system>GitHub Issues</system>
-    <url>https://github.com/reder9/${project.artifactId}-plugin/issues</url>
+    <url>https://github.com/jenkinsci/${project.artifactId}-plugin/issues</url>
   </issueManagement>
 
   <properties>
     <changelist>999999-SNAPSHOT</changelist>
-    <gitHubRepo>reder9/${project.artifactId}-plugin</gitHubRepo>
+    <gitHubRepo>jenkinsci/${project.artifactId}-plugin</gitHubRepo>
     <jenkins.baseline>2.555</jenkins.baseline>
     <jenkins.version>${jenkins.baseline}.3</jenkins.version>
     <spotbugs.effort>Max</spotbugs.effort>

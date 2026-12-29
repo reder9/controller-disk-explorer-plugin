@@ -65,9 +65,8 @@ All endpoints are mounted under `/manage/controller-disk-explorer/`:
 - **Active-Build & Executor Protection**: Refuses to delete workspaces or paths currently in use by running builds or busy executors.
 - **Audit Logging**: Logs all accepted deletions (actor, path, bytes freed, file count) and rejected/blocked attempts via `java.util.logging`.
 
-## Requirements
+## Dependencies
 
-- Jenkins baseline: **2.555** (`2.555.3` in `pom.xml`)
 - Plugin dependencies: `ionicons-api`, `jackson2-api`
 
 ## Building & Testing

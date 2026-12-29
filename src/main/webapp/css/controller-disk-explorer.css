@@ -360,7 +360,7 @@
 
 .cde-seg-btn.is-active {
     background: var(--cde-accent);
-    color: #ffffff;
+    color: var(--white, #fff);
 }
 
 .cde-search-wrap {
@@ -435,7 +435,7 @@
 .cde-pill.is-active {
     background: var(--cde-accent);
     border-color: var(--cde-accent);
-    color: #ffffff;
+    color: var(--white, #fff);
 }
 
 .cde-result-count {
@@ -787,14 +787,14 @@
 }
 
 .cde-btn-danger {
-    background: #d93025 !important;
-    border-color: #d93025 !important;
-    color: #ffffff !important;
+    background: var(--cde-danger) !important;
+    border-color: var(--cde-danger) !important;
+    color: var(--white, #fff) !important;
 }
 
 .cde-btn-danger:hover {
-    background: #b9231a !important;
-    border-color: #b9231a !important;
+    background: color-mix(in srgb, var(--cde-danger) 85%, black) !important;
+    border-color: color-mix(in srgb, var(--cde-danger) 85%, black) !important;
 }
 
 /* Toasts */
